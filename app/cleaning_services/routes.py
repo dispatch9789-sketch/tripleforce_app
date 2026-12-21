@@ -6,6 +6,7 @@ from flask_login import login_required
 from app.extensions import db
 from app.forms import RestroomCleaningRequestForm, RestroomCleaningStaffForm
 from app.models import RestroomCleaningRequest
+from app.cleaning_services.pricing import CLEANING_STARTING_PRICES, get_cleaning_starting_price
 from app.utils import dispatcher_or_above
 
 cleaning_services = Blueprint("cleaning_services", __name__)
@@ -25,6 +26,7 @@ def request_service():
             frequency=form.frequency.data,
             preferred_date=form.preferred_date.data,
             site_details=(form.site_details.data or "").strip() or None,
+            estimated_starting_price=get_cleaning_starting_price(form.cleaning_type.data),
         )
         db.session.add(cleaning_request)
         db.session.commit()
@@ -34,6 +36,10 @@ def request_service():
         "cleaning_services/request.html",
         form=form,
         submitted=request.method == "GET" and request.args.get("submitted") == "1",
+        starting_prices={
+            cleaning_type: "${:,.2f}".format(amount)
+            for cleaning_type, amount in CLEANING_STARTING_PRICES.items()
+        },
     )
 
 
@@ -57,12 +63,15 @@ def detail(request_id):
 
     form = RestroomCleaningStaffForm(obj=cleaning_request)
     if form.validate_on_submit():
+        if form.quote_approved.data and not form.quote_amount.data:
+            form.quote_approved.errors.append("Enter a final quote before approving it.")
         if form.status.data == "scheduled" and not form.scheduled_date.data:
             form.scheduled_date.errors.append(
                 "Enter a scheduled cleaning date before marking this request as scheduled."
             )
-        else:
+        if not form.errors:
             cleaning_request.quote_amount = form.quote_amount.data
+            cleaning_request.quote_approved = form.quote_approved.data
             cleaning_request.quote_notes = (form.quote_notes.data or "").strip() or None
             cleaning_request.scheduled_date = form.scheduled_date.data
             cleaning_request.status = form.status.data

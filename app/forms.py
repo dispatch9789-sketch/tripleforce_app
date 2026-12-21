@@ -83,8 +83,9 @@ class RestroomCleaningRequestForm(FlaskForm):
 
 class RestroomCleaningStaffForm(FlaskForm):
     quote_amount = DecimalField(
-        "Quote Amount ($)", places=2, validators=[Optional(), NumberRange(min=0.01)]
+        "Final Quote Amount ($)", places=2, validators=[Optional(), NumberRange(min=0.01)]
     )
+    quote_approved = BooleanField("Approve this final quote")
     quote_notes = TextAreaField("Quote Notes", validators=[Optional(), Length(max=3000)])
     scheduled_date = DateField("Scheduled Cleaning Date", validators=[Optional()])
     status = SelectField("Status", choices=[

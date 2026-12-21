@@ -53,8 +53,13 @@
             </div>
             <div class="col-md-6">
                 {{ form.cleaning_type.label(class="form-label") }}
-                {{ form.cleaning_type(class="form-select") }}
+                {{ form.cleaning_type(class="form-select", id="cleaning-type-select", **{"data-starting-prices": starting_prices|tojson}) }}
                 {% for error in form.cleaning_type.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                <div class="alert alert-info mb-0" id="cleaning-starting-estimate" role="status" aria-live="polite">
+                    Starting estimate: <strong>{{ starting_prices.get(form.cleaning_type.data, starting_prices["standard"]) }} per visit</strong>
+                </div>
             </div>
             <div class="col-md-6">
                 {{ form.frequency.label(class="form-label") }}
@@ -72,8 +77,24 @@
                 {% for error in form.site_details.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
             </div>
         </div>
+        <p class="small text-muted mt-3 mb-0">Starting estimates are per visit. Final pricing depends on restroom count, size, condition, and cleaning frequency.</p>
         <div class="d-grid mt-4">{{ form.submit(class="btn btn-primary btn-lg") }}</div>
     </form>
 </div>
+<script>
+(function () {
+    var cleaningType = document.getElementById("cleaning-type-select");
+    var estimate = document.getElementById("cleaning-starting-estimate");
+    if (!cleaningType || !estimate) return;
+
+    var startingPrices = JSON.parse(cleaningType.dataset.startingPrices);
+    cleaningType.addEventListener("change", function () {
+        var price = startingPrices[cleaningType.value];
+        if (price) {
+            estimate.innerHTML = "Starting estimate: <strong>" + price + " per visit</strong>";
+        }
+    });
+})();
+</script>
 {% endif %}
 {% endblock %}

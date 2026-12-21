@@ -22,6 +22,7 @@
                     <dt class="col-sm-5">Cleaning Type</dt><dd class="col-sm-7">{{ cleaning_request.cleaning_type|replace("_", " ")|title }}</dd>
                     <dt class="col-sm-5">Frequency</dt><dd class="col-sm-7">{{ cleaning_request.frequency|title }}</dd>
                     <dt class="col-sm-5">Preferred Date</dt><dd class="col-sm-7">{{ cleaning_request.preferred_date.strftime("%b %d, %Y") }}</dd>
+                    <dt class="col-sm-5">Starting Estimate</dt><dd class="col-sm-7">{% if cleaning_request.estimated_starting_price is not none %}{{ cleaning_request.estimated_starting_price|currency }} per visit{% else %}Not available{% endif %}</dd>
                     <dt class="col-sm-5">Site Details</dt><dd class="col-sm-7">{{ cleaning_request.site_details or "—" }}</dd>
                 </dl>
             </div>
@@ -43,6 +44,13 @@
                             {{ form.scheduled_date.label(class="form-label") }}
                             {{ form.scheduled_date(class="form-control", type="date") }}
                             {% for error in form.scheduled_date.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                {{ form.quote_approved(class="form-check-input") }}
+                                {{ form.quote_approved.label(class="form-check-label") }}
+                            </div>
+                            {% for error in form.quote_approved.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
                         </div>
                         <div class="col-12">
                             {{ form.quote_notes.label(class="form-label") }}
