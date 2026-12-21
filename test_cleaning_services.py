@@ -1,9 +1,13 @@
 """Focused tests for public restroom cleaning requests and staff workflows."""
+import json
 import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from datetime import date
 from decimal import Decimal
+from html.parser import HTMLParser
 
 TEST_DB = tempfile.NamedTemporaryFile(prefix="tripleforce-cleaning-", suffix=".db", delete=False)
 TEST_DB.close()
@@ -14,6 +18,26 @@ os.environ["MAIL_USERNAME"] = ""
 from app import create_app
 from app.extensions import db
 from app.models import Customer, RestroomCleaningRequest, User
+
+
+class CleaningTypeMarkupParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.prices = None
+        self.cleaning_types = []
+        self.in_cleaning_type_select = False
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "select" and attributes.get("id") == "cleaning-type-select":
+            self.in_cleaning_type_select = True
+            self.prices = json.loads(attributes["data-starting-prices"])
+        elif tag == "option" and self.in_cleaning_type_select:
+            self.cleaning_types.append(attributes.get("value"))
+
+    def handle_endtag(self, tag):
+        if tag == "select" and self.in_cleaning_type_select:
+            self.in_cleaning_type_select = False
 
 
 class CleaningServicesTests(unittest.TestCase):
@@ -111,6 +135,68 @@ class CleaningServicesTests(unittest.TestCase):
                 ["standard", "deep", "sanitization"],
             )
             self.assertTrue(all(request.status == "new" for request in requests))
+
+    def test_estimate_selector_html_has_escaped_price_map_and_all_options(self):
+        response = self.client.get("/cleaning-services/request")
+        self.assertEqual(response.status_code, 200)
+        markup = CleaningTypeMarkupParser()
+        markup.feed(response.get_data(as_text=True))
+        self.assertEqual(
+            markup.prices,
+            {
+                "standard": "$75.00",
+                "deep": "$150.00",
+                "sanitization": "$200.00",
+            },
+        )
+        self.assertEqual(
+            markup.cleaning_types,
+            ["standard", "deep", "sanitization"],
+        )
+
+    @unittest.skipUnless(
+        shutil.which("node"),
+        "Node.js is required to execute the selector JavaScript",
+    )
+    def test_estimate_selector_updates_display_for_each_cleaning_type(self):
+        response = self.client.get("/cleaning-services/request")
+        page = response.get_data(as_text=True)
+        markup = CleaningTypeMarkupParser()
+        markup.feed(page)
+        script = page.split("<script>", 1)[1].split("</script>", 1)[0]
+
+        harness = """
+            const vm = require("node:vm");
+            const prices = %s;
+            const listeners = {};
+            const cleaningType = {
+                dataset: {startingPrices: JSON.stringify(prices)},
+                value: "standard",
+                addEventListener: (name, callback) => { listeners[name] = callback; }
+            };
+            const estimate = {innerHTML: ""};
+            const document = {
+                getElementById: (id) => id === "cleaning-type-select"
+                    ? cleaningType
+                    : id === "cleaning-starting-estimate" ? estimate : null
+            };
+            vm.runInNewContext(%s, {document});
+            for (const [type, price] of Object.entries(prices)) {
+                cleaningType.value = type;
+                listeners.change();
+                const expected = `Starting estimate: <strong>${price} per visit</strong>`;
+                if (estimate.innerHTML !== expected) {
+                    throw new Error(`${type}: expected ${expected}, got ${estimate.innerHTML}`);
+                }
+            }
+        """ % (json.dumps(markup.prices), json.dumps(script))
+        result = subprocess.run(
+            ["node", "-e", harness],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_staff_can_quote_schedule_and_update_status(self):
         with self.app.app_context():

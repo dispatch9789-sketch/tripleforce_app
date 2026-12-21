@@ -53,7 +53,7 @@
             </div>
             <div class="col-md-6">
                 {{ form.cleaning_type.label(class="form-label") }}
-                {{ form.cleaning_type(class="form-select", id="cleaning-type-select", **{"data-starting-prices": starting_prices|tojson}) }}
+                {{ form.cleaning_type(class="form-select", id="cleaning-type-select", **{"data-starting-prices": starting_prices|tojson|forceescape}) }}
                 {% for error in form.cleaning_type.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
             </div>
             <div class="col-md-6">
