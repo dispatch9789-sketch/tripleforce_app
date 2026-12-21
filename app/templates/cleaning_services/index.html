@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Cleaning Services — Triple Force Logistic{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="mb-1">Cleaning Services</h1>
+        <p class="text-muted mb-0">Review restroom cleaning requests, prepare quotes, and manage schedules.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="{{ url_for('cleaning_services.request_service') }}" target="_blank" rel="noopener">
+        <i class="bi bi-box-arrow-up-right"></i> Public Request Form
+    </a>
+</div>
+<div class="card">
+    <div class="card-body">
+        {% if requests %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr><th>Business</th><th>Contact</th><th>Cleaning</th><th>Preferred Date</th><th>Quote</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for cleaning_request in requests %}
+                    <tr>
+                        <td>{{ cleaning_request.business_name }}</td>
+                        <td>{{ cleaning_request.contact_name }}<br><small class="text-muted">{{ cleaning_request.email }}</small></td>
+                        <td>{{ cleaning_request.cleaning_type|replace("_", " ")|title }}<br><small class="text-muted">{{ cleaning_request.frequency|title }}</small></td>
+                        <td>{{ cleaning_request.preferred_date.strftime("%b %d, %Y") }}</td>
+                        <td>{% if cleaning_request.quote_amount is not none %}{{ cleaning_request.quote_amount|currency }}{% else %}—{% endif %}</td>
+                        <td><span class="badge text-bg-secondary">{{ cleaning_request.status|replace("_", " ")|title }}</span></td>
+                        <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('cleaning_services.detail', request_id=cleaning_request.id) }}">Review</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No restroom cleaning requests have been submitted.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

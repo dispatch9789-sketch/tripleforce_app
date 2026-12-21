@@ -37,6 +37,9 @@
         <a href="{{ url_for('quotes.calculator') }}" class="sidebar-link {% if request.endpoint == 'quotes.calculator' %}active{% endif %}"><i class="bi bi-calculator-fill"></i> Quote Calculator</a>
         <a href="{{ url_for('quotes.index') }}" class="sidebar-link {% if request.endpoint in ['quotes.index', 'quotes.detail'] %}active{% endif %}"><i class="bi bi-file-text-fill"></i> Quotes</a>
         <a href="{{ url_for('dispatch.board') }}" class="sidebar-link {% if request.blueprint == 'dispatch' %}active{% endif %}"><i class="bi bi-clipboard-check-fill"></i> Dispatch</a>
+        {% if current_user.role in ['admin', 'dispatcher'] %}
+        <a href="{{ url_for('cleaning_services.dashboard') }}" class="sidebar-link {% if request.blueprint == 'cleaning_services' %}active{% endif %}"><i class="bi bi-droplet-fill"></i> Cleaning Services</a>
+        {% endif %}
         <a href="{{ url_for('driver_ops.overview') }}" class="sidebar-link {% if request.blueprint == 'driver_ops' %}active{% endif %}"><i class="bi bi-person-badge-fill"></i> Driver Operations</a>
         <a href="{{ url_for('invoices.index') }}" class="sidebar-link {% if request.blueprint == 'invoices' %}active{% endif %}"><i class="bi bi-receipt-fill"></i> Invoices</a>
         <a href="{{ url_for('reports.index') }}" class="sidebar-link {% if request.blueprint == 'reports' %}active{% endif %}"><i class="bi bi-bar-chart-line-fill"></i> Revenue</a>

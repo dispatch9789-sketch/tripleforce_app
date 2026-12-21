@@ -1,0 +1,79 @@
+{% extends "public_base.html" %}
+
+{% block title %}Request Restroom Cleaning — Triple Force Logistic{% endblock %}
+{% block public_header_tag %}Cleaning Services{% endblock %}
+
+{% block content %}
+{% if submitted %}
+<div class="public-card text-center">
+    <div class="public-success-icon"><i class="bi bi-check-lg"></i></div>
+    <h1 class="public-card-title">Cleaning Request Received</h1>
+    <p class="public-card-subtitle">Thank you. Our team will contact you shortly to discuss your restroom cleaning request.</p>
+    <a href="{{ url_for('cleaning_services.request_service') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-plus-lg"></i> Submit Another Request
+    </a>
+</div>
+{% else %}
+<div class="public-card">
+    <h1 class="public-card-title">Request Restroom Cleaning</h1>
+    <p class="public-card-subtitle">Tell us about your facility and cleaning needs. Our team will follow up with a quote.</p>
+
+    <form method="post" class="public-form" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="public-section-label"><i class="bi bi-person-lines-fill"></i> Contact Information</div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                {{ form.business_name.label(class="form-label") }}
+                {{ form.business_name(class="form-control", autocomplete="organization") }}
+                {% for error in form.business_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.contact_name.label(class="form-label") }}
+                {{ form.contact_name(class="form-control", autocomplete="name") }}
+                {% for error in form.contact_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.email.label(class="form-label") }}
+                {{ form.email(class="form-control", type="email", autocomplete="email") }}
+                {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.phone.label(class="form-label") }}
+                {{ form.phone(class="form-control", type="tel", autocomplete="tel") }}
+                {% for error in form.phone.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+
+        <div class="public-section-label"><i class="bi bi-geo-alt-fill"></i> Cleaning Requirements</div>
+        <div class="row g-3">
+            <div class="col-12">
+                {{ form.service_address.label(class="form-label") }}
+                {{ form.service_address(class="form-control", placeholder="Street address, city, state, ZIP") }}
+                {% for error in form.service_address.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.cleaning_type.label(class="form-label") }}
+                {{ form.cleaning_type(class="form-select") }}
+                {% for error in form.cleaning_type.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.frequency.label(class="form-label") }}
+                {{ form.frequency(class="form-select") }}
+                {% for error in form.frequency.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                {{ form.preferred_date.label(class="form-label") }}
+                {{ form.preferred_date(class="form-control", type="date") }}
+                {% for error in form.preferred_date.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12">
+                {{ form.site_details.label(class="form-label") }}
+                {{ form.site_details(class="form-control", rows=4, placeholder="Number of restrooms, approximate size, access instructions, or other details") }}
+                {% for error in form.site_details.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+        <div class="d-grid mt-4">{{ form.submit(class="btn btn-primary btn-lg") }}</div>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

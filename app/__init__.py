@@ -48,6 +48,7 @@ def create_app(config_class=Config):
     from app.public_request.routes import public
     from app.customer_accounts.routes import customer_accounts
     from app.customer_portal.routes import customer_portal
+    from app.cleaning_services.routes import cleaning_services
 
     app.register_blueprint(auth, url_prefix="/auth")
     app.register_blueprint(main)
@@ -64,6 +65,7 @@ def create_app(config_class=Config):
     app.register_blueprint(public)  # public customer-facing pages (/request-pickup)
     app.register_blueprint(customer_accounts, url_prefix="/customer-access")
     app.register_blueprint(customer_portal, url_prefix="/customer")
+    app.register_blueprint(cleaning_services, url_prefix="/cleaning-services")
 
     # ── Outreach Tracker CLI (flask outreach-import <path>) ──
     register_outreach_cli(app)

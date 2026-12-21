@@ -106,6 +106,28 @@ class CustomerInvitation(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
 
+class RestroomCleaningRequest(db.Model):
+    __tablename__ = "restroom_cleaning_requests"
+
+    id = db.Column(db.Integer, primary_key=True)
+    business_name = db.Column(db.String(255), nullable=False)
+    contact_name = db.Column(db.String(200), nullable=False)
+    email = db.Column(db.String(255), nullable=False)
+    phone = db.Column(db.String(50), nullable=False)
+    service_address = db.Column(db.String(500), nullable=False)
+    cleaning_type = db.Column(db.String(50), nullable=False)
+    frequency = db.Column(db.String(50), nullable=False)
+    preferred_date = db.Column(db.Date, nullable=False)
+    site_details = db.Column(db.Text)
+    quote_amount = db.Column(db.Numeric(10, 2))
+    quote_notes = db.Column(db.Text)
+    scheduled_date = db.Column(db.Date)
+    status = db.Column(db.String(30), nullable=False, default="new", index=True)
+    staff_notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # ═══════════════════════════════════════════════════════════════
 #  DRIVERS
 # ═══════════════════════════════════════════════════════════════
