@@ -16,7 +16,7 @@
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead>
-                    <tr><th>Business</th><th>Contact</th><th>Cleaning</th><th>Preferred Date</th><th>Quote</th><th>Status</th><th></th></tr>
+                    <tr><th>Business</th><th>Contact</th><th>Cleaning</th><th>Preferred Date</th><th>Starting Estimate</th><th>Final Quote</th><th>Status</th><th></th></tr>
                 </thead>
                 <tbody>
                     {% for cleaning_request in requests %}
@@ -25,6 +25,7 @@
                         <td>{{ cleaning_request.contact_name }}<br><small class="text-muted">{{ cleaning_request.email }}</small></td>
                         <td>{{ cleaning_request.cleaning_type|replace("_", " ")|title }}<br><small class="text-muted">{{ cleaning_request.frequency|title }}</small></td>
                         <td>{{ cleaning_request.preferred_date.strftime("%b %d, %Y") }}</td>
+                        <td>{% if cleaning_request.estimated_starting_price is not none %}{{ cleaning_request.estimated_starting_price|currency }}{% else %}—{% endif %}</td>
                         <td>{% if cleaning_request.quote_amount is not none %}{{ cleaning_request.quote_amount|currency }}{% else %}—{% endif %}</td>
                         <td><span class="badge text-bg-secondary">{{ cleaning_request.status|replace("_", " ")|title }}</span></td>
                         <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('cleaning_services.detail', request_id=cleaning_request.id) }}">Review</a></td>

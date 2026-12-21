@@ -76,18 +76,41 @@ class CleaningServicesTests(unittest.TestCase):
         ):
             self.assertIn(f'name="{field}"', response.get_data(as_text=True))
         self.assertIn("csrf_token", response.get_data(as_text=True))
+        page = response.get_data(as_text=True)
+        for price in ("$75.00", "$150.00", "$200.00"):
+            self.assertIn(price, page)
+        self.assertIn("$75.00 per visit", page)
+        self.assertIn("restroom count, size, condition, and cleaning frequency", page)
+        self.assertIn("cleaningType.addEventListener(\"change\"", page)
 
-        response = self.client.post(
-            "/cleaning-services/request", data=self.request_payload(), follow_redirects=True
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("Cleaning Request Received", response.get_data(as_text=True))
+        for cleaning_type, expected_price in (
+            ("standard", Decimal("75.00")),
+            ("deep", Decimal("150.00")),
+            ("sanitization", Decimal("200.00")),
+        ):
+            payload = self.request_payload()
+            payload["cleaning_type"] = cleaning_type
+            # The submitted estimate is ignored; the server calculates it.
+            payload["estimated_starting_price"] = "0.01"
+            response = self.client.post(
+                "/cleaning-services/request", data=payload, follow_redirects=True
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("Cleaning Request Received", response.get_data(as_text=True))
+
         with self.app.app_context():
-            cleaning_request = RestroomCleaningRequest.query.one()
-            self.assertEqual(cleaning_request.business_name, "Northside Offices")
-            self.assertEqual(cleaning_request.email, "jordan@example.com")
-            self.assertEqual(cleaning_request.preferred_date, date(2026, 12, 27))
-            self.assertEqual(cleaning_request.status, "new")
+            requests = RestroomCleaningRequest.query.order_by(
+                RestroomCleaningRequest.id
+            ).all()
+            self.assertEqual(
+                [request.estimated_starting_price for request in requests],
+                [Decimal("75.00"), Decimal("150.00"), Decimal("200.00")],
+            )
+            self.assertEqual(
+                [request.cleaning_type for request in requests],
+                ["standard", "deep", "sanitization"],
+            )
+            self.assertTrue(all(request.status == "new" for request in requests))
 
     def test_staff_can_quote_schedule_and_update_status(self):
         with self.app.app_context():
@@ -107,6 +130,7 @@ class CleaningServicesTests(unittest.TestCase):
             f"/cleaning-services/{request_id}",
             data={
                 "quote_amount": "250.50",
+                "quote_approved": "y",
                 "quote_notes": "Includes weekly supply restocking.",
                 "scheduled_date": "2026-12-29",
                 "status": "scheduled",
@@ -119,6 +143,7 @@ class CleaningServicesTests(unittest.TestCase):
         with self.app.app_context():
             updated = db.session.get(RestroomCleaningRequest, request_id)
             self.assertEqual(updated.quote_amount, Decimal("250.50"))
+            self.assertTrue(updated.quote_approved)
             self.assertEqual(updated.scheduled_date, date(2026, 12, 29))
             self.assertEqual(updated.status, "scheduled")
 
@@ -130,8 +155,19 @@ class CleaningServicesTests(unittest.TestCase):
         with self.app.app_context():
             unchanged = db.session.get(RestroomCleaningRequest, request_id)
             self.assertEqual(unchanged.quote_amount, Decimal("250.50"))
+            self.assertTrue(unchanged.quote_approved)
             self.assertEqual(unchanged.scheduled_date, date(2026, 12, 29))
             self.assertEqual(unchanged.status, "scheduled")
+
+        response = self.client.post(
+            f"/cleaning-services/{request_id}",
+            data={"quote_amount": "", "quote_approved": "y", "status": "new"},
+        )
+        self.assertEqual(response.status_code, 200)
+        with self.app.app_context():
+            unchanged = db.session.get(RestroomCleaningRequest, request_id)
+            self.assertEqual(unchanged.quote_amount, Decimal("250.50"))
+            self.assertTrue(unchanged.quote_approved)
 
     def test_staff_routes_enforce_roles_and_sidebar(self):
         self.assertIn("/auth/login", self.client.get("/cleaning-services/").headers["Location"])

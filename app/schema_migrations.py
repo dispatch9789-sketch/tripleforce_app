@@ -129,7 +129,10 @@ def ensure_delivery_columns(app, db):
         if added:
             logger.info("Schema migration: added deliveries columns: %s", ", ".join(added))
         if skipped:
-            logger.info("Schema migration: columns already added by another worker: %s", ", ".join(skipped))
+            logger.info(
+                "Schema migration: columns already added by another worker: %s",
+                ", ".join(skipped),
+            )
 
         with db.engine.begin() as conn:
             conn.execute(text(
@@ -137,6 +140,45 @@ def ensure_delivery_columns(app, db):
                 "ix_deliveries_public_submission_token "
                 "ON deliveries (public_submission_token)"
             ))
+
+
+def ensure_cleaning_starting_price_schema(app, db):
+    """Add estimate and quote-approval columns to existing cleaning requests."""
+    with app.app_context():
+        inspector = inspect(db.engine)
+        if "restroom_cleaning_requests" not in inspector.get_table_names():
+            return
+        columns = {
+            column["name"]
+            for column in inspector.get_columns("restroom_cleaning_requests")
+        }
+        missing_columns = []
+        if "estimated_starting_price" not in columns:
+            missing_columns.append(
+                ("estimated_starting_price", "NUMERIC(10, 2)")
+            )
+        if "quote_approved" not in columns:
+            missing_columns.append(("quote_approved", "BOOLEAN NOT NULL DEFAULT FALSE"))
+        if not missing_columns:
+            return
+
+        for column_name, column_type in missing_columns:
+            try:
+                with db.engine.begin() as conn:
+                    conn.execute(text(
+                        "ALTER TABLE restroom_cleaning_requests "
+                        "ADD COLUMN {} {}".format(column_name, column_type)
+                    ))
+                logger.info("Schema migration: added restroom cleaning column %s", column_name)
+            except Exception:
+                # Multiple workers can start together; tolerate only the column
+                # having been added by another worker.
+                current = {
+                    column["name"]
+                    for column in inspect(db.engine).get_columns("restroom_cleaning_requests")
+                }
+                if column_name not in current:
+                    raise
 
 
 def seed_checklist_items(app, db):
