@@ -1,12 +1,12 @@
 {% extends "public_base.html" %}
 
-{% block title %}{{ company_name }} — Courier & Medical Delivery{% endblock %}
+{% block title %}{{ company_name }} — Courier, Medical Delivery & Cleaning{% endblock %}
 
 {% block content %}
 <div class="public-hero text-center">
     <div class="public-hero-icon mb-3"><i class="bi bi-truck-front-fill"></i></div>
     <h1 class="public-hero-title">{{ company_name }}</h1>
-    <p class="public-hero-subtitle">Reliable same-day, STAT, and scheduled courier &amp; medical delivery.</p>
+    <p class="public-hero-subtitle">Reliable courier, medical delivery, and restroom cleaning services.</p>
 
     {# ── Two separate entrances on one landing page ──────────────────────
        REQUEST A PICKUP  → public customer form (no login, no staff session)
@@ -22,13 +22,16 @@
         <a href="{{ url_for('public.request_pickup') }}" class="btn btn-primary btn-lg">
             <i class="bi bi-box-arrow-in-up"></i> Request a Pickup
         </a>
+        <a href="{{ url_for('cleaning_services.request_service') }}" class="btn btn-outline-primary btn-lg">
+            <i class="bi bi-droplet-fill"></i> Request Cleaning Service
+        </a>
         <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-lg">
             <i class="bi bi-shield-lock"></i> Staff Login
         </a>
     </div>
 
     <p class="public-hero-help text-muted mt-3 mb-0">
-        Customers: tap <strong>Request a Pickup</strong>. Staff: tap <strong>Staff Login</strong> to reach the office.
+        Customers: choose a pickup or cleaning service. Staff: tap <strong>Staff Login</strong> to reach the office.
     </p>
 </div>
 {% endblock %}

@@ -4,7 +4,7 @@ from flask_wtf.file import FileField, FileAllowed, FileRequired
 from wtforms import (
     StringField, TextAreaField, PasswordField, BooleanField,
     SelectField, FloatField, IntegerField, DateField, TimeField, DateTimeField,
-    SubmitField, HiddenField,
+    SubmitField, HiddenField, DecimalField,
 )
 from wtforms.validators import DataRequired, Email, Optional, Length, NumberRange
 
@@ -55,6 +55,48 @@ class CustomerInvitationForm(FlaskForm):
     password = PasswordField("Create password", validators=[DataRequired(), Length(min=8)])
     confirm = PasswordField("Confirm password", validators=[DataRequired()])
     submit = SubmitField("Activate account")
+
+
+class RestroomCleaningRequestForm(FlaskForm):
+    business_name = StringField("Business Name", validators=[DataRequired(), Length(max=255)])
+    contact_name = StringField("Contact Name", validators=[DataRequired(), Length(max=200)])
+    email = StringField("Email", validators=[DataRequired(), Email(), Length(max=255)])
+    phone = StringField("Phone", validators=[DataRequired(), Length(max=50)])
+    service_address = StringField("Service Address", validators=[DataRequired(), Length(max=500)])
+    cleaning_type = SelectField("Cleaning Type", choices=[
+        ("standard", "Standard restroom cleaning"),
+        ("deep", "Deep restroom cleaning"),
+        ("sanitization", "Disinfection and sanitization"),
+    ], validators=[DataRequired()])
+    frequency = SelectField("Frequency", choices=[
+        ("one-time", "One time"),
+        ("daily", "Daily"),
+        ("weekly", "Weekly"),
+        ("biweekly", "Every two weeks"),
+        ("monthly", "Monthly"),
+        ("custom", "Custom schedule"),
+    ], validators=[DataRequired()])
+    preferred_date = DateField("Preferred Start Date", validators=[DataRequired()])
+    site_details = TextAreaField("Site Details", validators=[Optional(), Length(max=3000)])
+    submit = SubmitField("Request Cleaning Quote")
+
+
+class RestroomCleaningStaffForm(FlaskForm):
+    quote_amount = DecimalField(
+        "Quote Amount ($)", places=2, validators=[Optional(), NumberRange(min=0.01)]
+    )
+    quote_notes = TextAreaField("Quote Notes", validators=[Optional(), Length(max=3000)])
+    scheduled_date = DateField("Scheduled Cleaning Date", validators=[Optional()])
+    status = SelectField("Status", choices=[
+        ("new", "New request"),
+        ("quoted", "Quote sent"),
+        ("scheduled", "Scheduled"),
+        ("in_progress", "In progress"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
+    ], validators=[DataRequired()])
+    staff_notes = TextAreaField("Internal Notes", validators=[Optional(), Length(max=3000)])
+    submit = SubmitField("Save Cleaning Request")
 
 
 class DemoResetForm(FlaskForm):
