@@ -95,6 +95,7 @@ def create_app(config_class=Config):
         allowed = {"static", "customer_portal.dashboard", "customer_portal.deliveries",
                    "customer_portal.delivery_detail", "customer_portal.pod",
                    "customer_portal.invoices", "customer_portal.invoice_detail",
+                   "cleaning_services.request_service",
                    "auth.logout", "auth.change_password"}
         if request.endpoint not in allowed:
             abort(403)

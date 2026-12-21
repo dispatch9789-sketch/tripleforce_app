@@ -13,7 +13,7 @@ os.environ["MAIL_USERNAME"] = ""
 
 from app import create_app
 from app.extensions import db
-from app.models import RestroomCleaningRequest, User
+from app.models import Customer, RestroomCleaningRequest, User
 
 
 class CleaningServicesTests(unittest.TestCase):
@@ -142,6 +142,38 @@ class CleaningServicesTests(unittest.TestCase):
         response = self.client.get("/cleaning-services/")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Cleaning Services", response.get_data(as_text=True))
+
+    def test_customer_can_use_public_form_but_not_staff_routes(self):
+        with self.app.app_context():
+            customer = Customer(
+                business_name="Portal Customer",
+                category="Other",
+                status="active",
+            )
+            db.session.add(customer)
+            db.session.flush()
+            user = User(
+                email="customer@example.com",
+                role="customer",
+                customer_id=customer.id,
+                is_active_user=True,
+            )
+            user.set_password("CleaningPass123!")
+            db.session.add(user)
+            db.session.commit()
+
+        self.login("customer")
+        response = self.client.get("/cleaning-services/request")
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(
+            "/cleaning-services/request",
+            data=self.request_payload(),
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Cleaning Request Received", response.get_data(as_text=True))
+        self.assertEqual(self.client.get("/cleaning-services/").status_code, 403)
+        self.assertEqual(self.client.get("/cleaning-services/1").status_code, 403)
 
     def test_forms_reject_invalid_values_and_csrf_is_required(self):
         payload = self.request_payload()
