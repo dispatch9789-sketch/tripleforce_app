@@ -142,8 +142,8 @@ def ensure_delivery_columns(app, db):
             ))
 
 
-def ensure_cleaning_starting_price_schema(app, db):
-    """Add estimate and quote-approval columns to existing cleaning requests."""
+def ensure_cleaning_pricing_schema(app, db):
+    """Add pricing and review fields to existing cleaning request tables."""
     with app.app_context():
         inspector = inspect(db.engine)
         if "restroom_cleaning_requests" not in inspector.get_table_names():
@@ -159,6 +159,14 @@ def ensure_cleaning_starting_price_schema(app, db):
             )
         if "quote_approved" not in columns:
             missing_columns.append(("quote_approved", "BOOLEAN NOT NULL DEFAULT FALSE"))
+        for name, sql_type in (
+            ("restroom_quantity", "INTEGER NOT NULL DEFAULT 1"),
+            ("restroom_size", "VARCHAR(20) NOT NULL DEFAULT 'small'"),
+            ("restroom_condition", "VARCHAR(20) NOT NULL DEFAULT 'normal'"),
+            ("requires_staff_review", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ):
+            if name not in columns:
+                missing_columns.append((name, sql_type))
         if not missing_columns:
             return
 

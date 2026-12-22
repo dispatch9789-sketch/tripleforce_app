@@ -18,6 +18,7 @@ os.environ["MAIL_USERNAME"] = ""
 from app import create_app
 from app.extensions import db
 from app.models import Customer, RestroomCleaningRequest, User
+from app.cleaning_services.pricing import calculate_cleaning_estimate
 
 
 class CleaningTypeMarkupParser(HTMLParser):
@@ -31,7 +32,7 @@ class CleaningTypeMarkupParser(HTMLParser):
         attributes = dict(attrs)
         if tag == "select" and attributes.get("id") == "cleaning-type-select":
             self.in_cleaning_type_select = True
-            self.prices = json.loads(attributes["data-starting-prices"])
+            self.prices = json.loads(attributes["data-price-matrix"])
         elif tag == "option" and self.in_cleaning_type_select:
             self.cleaning_types.append(attributes.get("value"))
 
@@ -84,6 +85,9 @@ class CleaningServicesTests(unittest.TestCase):
             "phone": "555-010-2000",
             "service_address": "10 Main Street, Newark, NJ 07102",
             "cleaning_type": "deep",
+            "restroom_quantity": "1",
+            "restroom_size": "small",
+            "condition": "normal",
             "frequency": "weekly",
             "preferred_date": "2026-12-27",
             "site_details": "Two restrooms; use rear entrance.",
@@ -96,16 +100,17 @@ class CleaningServicesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         for field in (
             "business_name", "contact_name", "email", "phone", "service_address",
-            "cleaning_type", "frequency", "preferred_date", "site_details",
+            "cleaning_type", "restroom_quantity", "restroom_size", "condition",
+            "frequency", "preferred_date", "site_details",
         ):
             self.assertIn(f'name="{field}"', response.get_data(as_text=True))
         self.assertIn("csrf_token", response.get_data(as_text=True))
         page = response.get_data(as_text=True)
         for price in ("$75.00", "$150.00", "$200.00"):
             self.assertIn(price, page)
-        self.assertIn("$75.00 per visit", page)
+        self.assertIn("$90.00", page)
         self.assertIn("restroom count, size, condition, and cleaning frequency", page)
-        self.assertIn("cleaningType.addEventListener(\"change\"", page)
+        self.assertIn("field.addEventListener(\"change\", updateEstimate)", page)
 
         for cleaning_type, expected_price in (
             ("standard", Decimal("75.00")),
@@ -114,6 +119,7 @@ class CleaningServicesTests(unittest.TestCase):
         ):
             payload = self.request_payload()
             payload["cleaning_type"] = cleaning_type
+            payload["restroom_size"] = "small"
             # The submitted estimate is ignored; the server calculates it.
             payload["estimated_starting_price"] = "0.01"
             response = self.client.post(
@@ -136,6 +142,98 @@ class CleaningServicesTests(unittest.TestCase):
             )
             self.assertTrue(all(request.status == "new" for request in requests))
 
+    def test_quantity_size_rates_and_heavy_buildup_review_are_saved_server_side(self):
+        response = self.client.post(
+            "/cleaning-services/request",
+            data={
+                **self.request_payload(),
+                "cleaning_type": "standard",
+                "restroom_quantity": "3",
+                "restroom_size": "medium",
+                "condition": "heavy",
+                "estimated_starting_price": "1.00",
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Cleaning Request Received", response.get_data(as_text=True))
+        with self.app.app_context():
+            saved = RestroomCleaningRequest.query.one()
+            self.assertEqual(saved.restroom_quantity, 3)
+            self.assertEqual(saved.restroom_size, "medium")
+            self.assertEqual(saved.condition, "heavy")
+            self.assertTrue(saved.requires_staff_review)
+            self.assertEqual(saved.frequency, "weekly")
+            self.assertEqual(saved.estimated_starting_price, Decimal("200.00"))
+            request_id = saved.id
+        self.login("dispatcher")
+        self.assertIn(
+            "Staff review",
+            self.client.get("/cleaning-services/").get_data(as_text=True),
+        )
+        self.assertIn(
+            "Staff review required",
+            self.client.get(f"/cleaning-services/{request_id}").get_data(as_text=True),
+        )
+
+    def test_frequency_does_not_discount_the_per_visit_estimate(self):
+        for frequency in ("one-time", "weekly", "monthly"):
+            response = self.client.post(
+                "/cleaning-services/request",
+                data={
+                    **self.request_payload(),
+                    "cleaning_type": "standard",
+                    "restroom_quantity": "3",
+                    "restroom_size": "medium",
+                    "frequency": frequency,
+                },
+                follow_redirects=True,
+            )
+            self.assertEqual(response.status_code, 200)
+        with self.app.app_context():
+            requests = RestroomCleaningRequest.query.order_by(
+                RestroomCleaningRequest.id
+            ).all()
+            estimates = [request.estimated_starting_price for request in requests]
+        self.assertEqual(
+            estimates,
+            [Decimal("200.00"), Decimal("200.00"), Decimal("200.00")],
+        )
+
+    def test_cleaning_estimate_rates_for_types_and_sizes(self):
+        expected = {
+            "standard": {"small": "75.00", "medium": "90.00", "large": "110.00"},
+            "deep": {"small": "150.00", "medium": "165.00", "large": "185.00"},
+            "sanitization": {"small": "200.00", "medium": "215.00", "large": "235.00"},
+        }
+        for cleaning_type, sizes in expected.items():
+            for size, amount in sizes.items():
+                with self.subTest(cleaning_type=cleaning_type, size=size):
+                    self.assertEqual(
+                        calculate_cleaning_estimate(cleaning_type, 1, size),
+                        Decimal(amount),
+                    )
+        self.assertEqual(
+            calculate_cleaning_estimate("standard", 3, "medium"),
+            Decimal("200.00"),
+        )
+        self.assertEqual(
+            calculate_cleaning_estimate("standard", 2, "small"),
+            Decimal("115.00"),
+        )
+        self.assertEqual(
+            calculate_cleaning_estimate("deep", 2, "small"),
+            Decimal("225.00"),
+        )
+        self.assertEqual(
+            calculate_cleaning_estimate("sanitization", 2, "small"),
+            Decimal("300.00"),
+        )
+        self.assertEqual(
+            calculate_cleaning_estimate("deep", 2, "large"),
+            Decimal("295.00"),
+        )
+
     def test_estimate_selector_html_has_escaped_price_map_and_all_options(self):
         response = self.client.get("/cleaning-services/request")
         self.assertEqual(response.status_code, 200)
@@ -144,9 +242,27 @@ class CleaningServicesTests(unittest.TestCase):
         self.assertEqual(
             markup.prices,
             {
-                "standard": "$75.00",
-                "deep": "$150.00",
-                "sanitization": "$200.00",
+                "standard": {
+                    "first_restroom": "$75.00",
+                    "additional_restroom": "$40.00",
+                    "size_adjustments": {
+                        "small": "$0.00", "medium": "$15.00", "large": "$35.00",
+                    },
+                },
+                "deep": {
+                    "first_restroom": "$150.00",
+                    "additional_restroom": "$75.00",
+                    "size_adjustments": {
+                        "small": "$0.00", "medium": "$15.00", "large": "$35.00",
+                    },
+                },
+                "sanitization": {
+                    "first_restroom": "$200.00",
+                    "additional_restroom": "$100.00",
+                    "size_adjustments": {
+                        "small": "$0.00", "medium": "$15.00", "large": "$35.00",
+                    },
+                },
             },
         )
         self.assertEqual(
@@ -167,26 +283,53 @@ class CleaningServicesTests(unittest.TestCase):
 
         harness = """
             const vm = require("node:vm");
-            const prices = %s;
-            const listeners = {};
-            const cleaningType = {
-                dataset: {startingPrices: JSON.stringify(prices)},
-                value: "standard",
-                addEventListener: (name, callback) => { listeners[name] = callback; }
+            const priceMatrix = %s;
+            const listeners = new Map();
+            function field(value) {
+                const element = {
+                    value,
+                    addEventListener: (name, callback) => listeners.set(element, callback)
+                };
+                return element;
             };
-            const estimate = {innerHTML: ""};
+            const cleaningType = field("standard");
+            cleaningType.dataset = {priceMatrix: JSON.stringify(priceMatrix)};
+            const quantity = field("3");
+            const size = field("medium");
+            const condition = field("normal");
+            const fields = {
+                "cleaning-type-select": cleaningType,
+                "restroom-quantity": quantity,
+                "restroom-size": size,
+                "restroom-condition": condition
+            };
+            const amount = {textContent: ""};
+            const review = {hidden: true};
             const document = {
-                getElementById: (id) => id === "cleaning-type-select"
-                    ? cleaningType
-                    : id === "cleaning-starting-estimate" ? estimate : null
+                getElementById: (id) => fields[id]
+                    || (id === "cleaning-estimate-amount" ? amount
+                    : id === "heavy-buildup-review" ? review : null)
             };
             vm.runInNewContext(%s, {document});
-            for (const [type, price] of Object.entries(prices)) {
+            const cases = [
+                ["standard", "3", "medium", "normal", "$200.00"],
+                ["deep", "2", "large", "normal", "$295.00"],
+                ["sanitization", "1", "small", "normal", "$200.00"],
+                ["sanitization", "2", "small", "heavy", "$300.00"]
+            ];
+            for (const [type, count, sizeValue, conditionValue, expected] of cases) {
                 cleaningType.value = type;
-                listeners.change();
-                const expected = `Starting estimate: <strong>${price} per visit</strong>`;
-                if (estimate.innerHTML !== expected) {
-                    throw new Error(`${type}: expected ${expected}, got ${estimate.innerHTML}`);
+                quantity.value = count;
+                size.value = sizeValue;
+                condition.value = conditionValue;
+                for (const element of [cleaningType, quantity, size, condition]) {
+                    listeners.get(element)();
+                }
+                if (amount.textContent !== expected) {
+                    throw new Error(`${type}/${count}/${sizeValue}: expected ${expected}, got ${amount.textContent}`);
+                }
+                if (review.hidden !== (conditionValue !== "heavy")) {
+                    throw new Error(`Unexpected review notice state for ${conditionValue}`);
                 }
             }
         """ % (json.dumps(markup.prices), json.dumps(script))
@@ -197,6 +340,21 @@ class CleaningServicesTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_invalid_quantity_and_select_values_are_rejected(self):
+        for invalid in (
+            {"restroom_quantity": "0"},
+            {"restroom_quantity": "1.5"},
+            {"restroom_size": "x-large"},
+            {"condition": "unknown"},
+        ):
+            payload = self.request_payload()
+            payload.update(invalid)
+            with self.subTest(invalid=invalid):
+                response = self.client.post("/cleaning-services/request", data=payload)
+                self.assertEqual(response.status_code, 200)
+                with self.app.app_context():
+                    self.assertEqual(RestroomCleaningRequest.query.count(), 0)
 
     def test_staff_can_quote_schedule_and_update_status(self):
         with self.app.app_context():

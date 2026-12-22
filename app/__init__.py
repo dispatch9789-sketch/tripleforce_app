@@ -113,7 +113,7 @@ def create_app(config_class=Config):
     # idempotent ALTER TABLE pass makes new customer-form fields persist on
     # already-deployed databases without losing existing data.
     from app.schema_migrations import (
-        ensure_cleaning_starting_price_schema,
+        ensure_cleaning_pricing_schema,
         ensure_customer_portal_schema,
         ensure_delivery_columns,
         ensure_pricing_columns,
@@ -123,7 +123,7 @@ def create_app(config_class=Config):
         ensure_customer_portal_schema(app, db)
         ensure_delivery_columns(app, db)
         ensure_pricing_columns(app, db)
-        ensure_cleaning_starting_price_schema(app, db)
+        ensure_cleaning_pricing_schema(app, db)
         seed_checklist_items(app, db)
 
     # ── No-cache headers for authenticated staff pages ──

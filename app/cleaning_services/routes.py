@@ -6,7 +6,10 @@ from flask_login import login_required
 from app.extensions import db
 from app.forms import RestroomCleaningRequestForm, RestroomCleaningStaffForm
 from app.models import RestroomCleaningRequest
-from app.cleaning_services.pricing import CLEANING_STARTING_PRICES, get_cleaning_starting_price
+from app.cleaning_services.pricing import (
+    calculate_cleaning_estimate,
+    get_cleaning_price_matrix,
+)
 from app.utils import dispatcher_or_above
 
 cleaning_services = Blueprint("cleaning_services", __name__)
@@ -23,10 +26,18 @@ def request_service():
             phone=form.phone.data.strip(),
             service_address=form.service_address.data.strip(),
             cleaning_type=form.cleaning_type.data,
+            restroom_quantity=form.restroom_quantity.data,
+            restroom_size=form.restroom_size.data,
+            condition=form.condition.data,
+            requires_staff_review=form.condition.data == "heavy",
             frequency=form.frequency.data,
             preferred_date=form.preferred_date.data,
             site_details=(form.site_details.data or "").strip() or None,
-            estimated_starting_price=get_cleaning_starting_price(form.cleaning_type.data),
+            estimated_starting_price=calculate_cleaning_estimate(
+                form.cleaning_type.data,
+                form.restroom_quantity.data,
+                form.restroom_size.data,
+            ),
         )
         db.session.add(cleaning_request)
         db.session.commit()
@@ -36,10 +47,10 @@ def request_service():
         "cleaning_services/request.html",
         form=form,
         submitted=request.method == "GET" and request.args.get("submitted") == "1",
-        starting_prices={
-            cleaning_type: "${:,.2f}".format(amount)
-            for cleaning_type, amount in CLEANING_STARTING_PRICES.items()
-        },
+        price_matrix=get_cleaning_price_matrix(),
+        default_estimate="${:,.2f}".format(
+            calculate_cleaning_estimate("standard", 1, "medium")
+        ),
     )
 
 

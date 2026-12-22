@@ -20,9 +20,11 @@
                     <dt class="col-sm-5">Phone</dt><dd class="col-sm-7">{{ cleaning_request.phone }}</dd>
                     <dt class="col-sm-5">Service Address</dt><dd class="col-sm-7">{{ cleaning_request.service_address }}</dd>
                     <dt class="col-sm-5">Cleaning Type</dt><dd class="col-sm-7">{{ cleaning_request.cleaning_type|replace("_", " ")|title }}</dd>
+                    <dt class="col-sm-5">Restrooms</dt><dd class="col-sm-7">{{ cleaning_request.restroom_quantity }} · {{ cleaning_request.restroom_size|title }}</dd>
+                    <dt class="col-sm-5">Condition</dt><dd class="col-sm-7">{{ cleaning_request.condition|title }}{% if cleaning_request.requires_staff_review %} <span class="badge text-bg-warning">Staff review required</span>{% endif %}</dd>
                     <dt class="col-sm-5">Frequency</dt><dd class="col-sm-7">{{ cleaning_request.frequency|title }}</dd>
                     <dt class="col-sm-5">Preferred Date</dt><dd class="col-sm-7">{{ cleaning_request.preferred_date.strftime("%b %d, %Y") }}</dd>
-                    <dt class="col-sm-5">Starting Estimate</dt><dd class="col-sm-7">{% if cleaning_request.estimated_starting_price is not none %}{{ cleaning_request.estimated_starting_price|currency }} per visit{% else %}Not available{% endif %}</dd>
+                    <dt class="col-sm-5">Estimate per Visit</dt><dd class="col-sm-7">{% if cleaning_request.estimated_starting_price is not none %}{{ cleaning_request.estimated_starting_price|currency }}{% else %}Not available{% endif %}</dd>
                     <dt class="col-sm-5">Site Details</dt><dd class="col-sm-7">{{ cleaning_request.site_details or "—" }}</dd>
                 </dl>
             </div>
