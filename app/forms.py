@@ -68,6 +68,19 @@ class RestroomCleaningRequestForm(FlaskForm):
         ("deep", "Deep restroom cleaning"),
         ("sanitization", "Disinfection and sanitization"),
     ], validators=[DataRequired()])
+    restroom_quantity = IntegerField(
+        "Number of Restrooms", default=1,
+        validators=[DataRequired(), NumberRange(min=1)],
+    )
+    restroom_size = SelectField("Restroom Size", choices=[
+        ("small", "Small (+$0 per restroom)"),
+        ("medium", "Medium (+$15 per restroom)"),
+        ("large", "Large (+$35 per restroom)"),
+    ], default="medium", validators=[DataRequired()])
+    condition = SelectField("Restroom Condition", choices=[
+        ("normal", "Normal"),
+        ("heavy", "Heavy buildup"),
+    ], default="normal", validators=[DataRequired()])
     frequency = SelectField("Frequency", choices=[
         ("one-time", "One time"),
         ("daily", "Daily"),
