@@ -49,6 +49,7 @@ def create_app(config_class=Config):
     from app.customer_accounts.routes import customer_accounts
     from app.customer_portal.routes import customer_portal
     from app.cleaning_services.routes import cleaning_services
+    from app.event_services.routes import event_services
 
     app.register_blueprint(auth, url_prefix="/auth")
     app.register_blueprint(main)
@@ -66,6 +67,7 @@ def create_app(config_class=Config):
     app.register_blueprint(customer_accounts, url_prefix="/customer-access")
     app.register_blueprint(customer_portal, url_prefix="/customer")
     app.register_blueprint(cleaning_services, url_prefix="/cleaning-services")
+    app.register_blueprint(event_services, url_prefix="/event-services")
 
     # ── Outreach Tracker CLI (flask outreach-import <path>) ──
     register_outreach_cli(app)
@@ -96,6 +98,7 @@ def create_app(config_class=Config):
                    "customer_portal.delivery_detail", "customer_portal.pod",
                    "customer_portal.invoices", "customer_portal.invoice_detail",
                    "cleaning_services.request_service",
+                   "event_services.request_service",
                    "auth.logout", "auth.change_password"}
         if request.endpoint not in allowed:
             abort(403)

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Event Request #{{ event_request.id }} — Triple Force Logistic{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="mb-1">Event Request #{{ event_request.id }}</h1>
+        <p class="text-muted mb-0">Submitted {{ event_request.created_at|datetime }}</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('event_services.dashboard') }}"><i class="bi bi-arrow-left"></i> All Requests</a>
+</div>
+{% if overlaps %}
+<div class="alert alert-warning" role="alert">
+    <strong><i class="bi bi-exclamation-triangle"></i> Schedule overlap</strong>
+    <p class="mb-1">This booking overlaps with another scheduled event. Review the single-operator schedule before confirming.</p>
+    {% for event in overlaps %}
+    <a href="{{ url_for('event_services.detail', request_id=event.id) }}">Request #{{ event.id }} — {{ event.business_name }}</a>{% if not loop.last %}<br>{% endif %}
+    {% endfor %}
+</div>
+{% endif %}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <section class="card mb-3">
+            <div class="card-header">Request Details</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Business</dt><dd class="col-sm-7">{{ event_request.business_name }}</dd>
+                    <dt class="col-sm-5">Contact</dt><dd class="col-sm-7">{{ event_request.contact_name }}</dd>
+                    <dt class="col-sm-5">Email</dt><dd class="col-sm-7"><a href="mailto:{{ event_request.email }}">{{ event_request.email }}</a></dd>
+                    <dt class="col-sm-5">Phone</dt><dd class="col-sm-7">{{ event_request.phone }}</dd>
+                    <dt class="col-sm-5">Pickup</dt><dd class="col-sm-7">{{ event_request.pickup_address }}</dd>
+                    <dt class="col-sm-5">Venue</dt><dd class="col-sm-7">{{ event_request.venue_address }}</dd>
+                    <dt class="col-sm-5">Event Time</dt><dd class="col-sm-7">{{ event_request.event_datetime|datetime }}</dd>
+                    <dt class="col-sm-5">Return Visit</dt><dd class="col-sm-7">{{ "Yes" if event_request.return_visit else "No" }}</dd>
+                    <dt class="col-sm-5">Services</dt><dd class="col-sm-7">
+                        {% if event_request.event_delivery %}Event delivery<br>{% endif %}
+                        {% if event_request.setup_assistance %}Light setup · {{ event_request.setup_hours }} hours<br>{% endif %}
+                        {% if event_request.breakdown_assistance %}Light breakdown · {{ event_request.breakdown_hours }} hours<br>{% endif %}
+                        {% if event_request.equipment_pickup %}Equipment pickup{% endif %}
+                    </dd>
+                    <dt class="col-sm-5">Instructions</dt><dd class="col-sm-7">{{ event_request.instructions or "—" }}</dd>
+                    <dt class="col-sm-5">Route Mileage</dt><dd class="col-sm-7">
+                        {% if event_request.mileage is not none %}{{ event_request.mileage }} miles{% else %}Unavailable{% endif %}
+                        {% if event_request.requires_manual_review %}
+                        <span class="badge text-bg-warning">{% if event_request.quote_approved %}Reviewed with approved quote{% else %}Manual review required{% endif %}</span>
+                        {% endif %}
+                    </dd>
+                    <dt class="col-sm-5">Estimate</dt><dd class="col-sm-7">{{ event_request.estimated_price|currency }}</dd>
+                </dl>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-header">Event Financials</div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col"><small class="text-muted">Payments</small><div class="fw-bold">{{ event_request.total_payments|currency }}</div></div>
+                    <div class="col"><small class="text-muted">Expenses</small><div class="fw-bold">{{ event_request.total_expenses|currency }}</div></div>
+                    <div class="col"><small class="text-muted">Remaining</small><div class="fw-bold text-success">{{ event_request.remaining_revenue|currency }}</div></div>
+                </div>
+                <h2 class="h6">Payments</h2>
+                {% if event_request.payments %}
+                <ul class="list-group list-group-flush mb-3">
+                    {% for payment in event_request.payments %}
+                    <li class="list-group-item px-0 d-flex justify-content-between">{{ payment.payment_date|datetime }} · {{ payment.payment_method or "Payment" }} <strong>{{ payment.amount|currency }}</strong></li>
+                    {% endfor %}
+                </ul>
+                {% else %}<p class="small text-muted">No payments recorded.</p>{% endif %}
+                <h2 class="h6">Expenses</h2>
+                {% if event_request.expenses %}
+                <ul class="list-group list-group-flush">
+                    {% for expense in event_request.expenses %}
+                    <li class="list-group-item px-0 d-flex justify-content-between">{{ expense.expense_date|datetime }} · {{ expense.category }} <strong>{{ expense.amount|currency }}</strong></li>
+                    {% endfor %}
+                </ul>
+                {% else %}<p class="small text-muted mb-0">No expenses recorded.</p>{% endif %}
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-7">
+        <section class="card mb-3">
+            <div class="card-header">Quote and Schedule Approval</div>
+            <div class="card-body">
+                <p class="alert alert-info">A request is not confirmed until the quote is approved and its status is set to Scheduled with both schedule times.</p>
+                <form method="post">
+                    {{ form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            {{ form.quote_amount.label(class="form-label") }}
+                            {{ form.quote_amount(class="form-control", min="0.01", step="0.01") }}
+                            {% for error in form.quote_amount.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.status.label(class="form-label") }}
+                            {{ form.status(class="form-select") }}
+                            {% for error in form.status.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.scheduled_start.label(class="form-label") }}
+                            {{ form.scheduled_start(class="form-control", type="datetime-local") }}
+                            {% for error in form.scheduled_start.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.scheduled_end.label(class="form-label") }}
+                            {{ form.scheduled_end(class="form-control", type="datetime-local") }}
+                            {% for error in form.scheduled_end.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">{{ form.quote_approved(class="form-check-input") }} {{ form.quote_approved.label(class="form-check-label") }}</div>
+                            {% for error in form.quote_approved.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            {{ form.quote_notes.label(class="form-label") }}
+                            {{ form.quote_notes(class="form-control", rows=3) }}
+                            {% for error in form.quote_notes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            {{ form.staff_notes.label(class="form-label") }}
+                            {{ form.staff_notes(class="form-control", rows=3) }}
+                            {% for error in form.staff_notes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">{{ form.submit(class="btn btn-primary") }}</div>
+                    </div>
+                </form>
+            </div>
+        </section>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <section class="card h-100">
+                    <div class="card-header">Record Payment</div>
+                    <div class="card-body">
+                        <form method="post" action="{{ url_for('event_services.add_payment', request_id=event_request.id) }}">
+                            {{ payment_form.hidden_tag() }}
+                            {% for field in [payment_form.amount, payment_form.payment_date, payment_form.payment_method, payment_form.reference_number, payment_form.notes] %}
+                            <div class="mb-2">
+                                {{ field.label(class="form-label") }}
+                                {{ field(class="form-control" if field.name != "payment_method" else "form-select", type="date" if field.name == "payment_date" else "number" if field.name == "amount" else None, step="0.01" if field.name == "amount" else None) }}
+                                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                            </div>
+                            {% endfor %}
+                            {{ payment_form.submit(class="btn btn-outline-primary") }}
+                        </form>
+                    </div>
+                </section>
+            </div>
+            <div class="col-md-6">
+                <section class="card h-100">
+                    <div class="card-header">Record Expense</div>
+                    <div class="card-body">
+                        <form method="post" action="{{ url_for('event_services.add_expense', request_id=event_request.id) }}">
+                            {{ expense_form.hidden_tag() }}
+                            {% for field in [expense_form.expense_date, expense_form.category, expense_form.description, expense_form.amount, expense_form.vendor] %}
+                            <div class="mb-2">
+                                {{ field.label(class="form-label") }}
+                                {{ field(class="form-select" if field.name == "category" else "form-control", type="date" if field.name == "expense_date" else "number" if field.name == "amount" else None, step="0.01" if field.name == "amount" else None) }}
+                                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                            </div>
+                            {% endfor %}
+                            {{ expense_form.submit(class="btn btn-outline-primary") }}
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

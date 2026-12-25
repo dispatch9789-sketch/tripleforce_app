@@ -1,12 +1,12 @@
 {% extends "public_base.html" %}
 
-{% block title %}{{ company_name }} — Courier, Medical Delivery & Cleaning{% endblock %}
+{% block title %}{{ company_name }} — Courier, Cleaning & Event Services{% endblock %}
 
 {% block content %}
 <div class="public-hero text-center">
     <div class="public-hero-icon mb-3"><i class="bi bi-truck-front-fill"></i></div>
     <h1 class="public-hero-title">{{ company_name }}</h1>
-    <p class="public-hero-subtitle">Reliable courier, medical delivery, and restroom cleaning services.</p>
+    <p class="public-hero-subtitle">Reliable courier, cleaning, and event services for your business.</p>
 
     {# ── Two separate entrances on one landing page ──────────────────────
        REQUEST A PICKUP  → public customer form (no login, no staff session)
@@ -25,6 +25,9 @@
         <a href="{{ url_for('cleaning_services.request_service') }}" class="btn btn-outline-primary btn-lg">
             <i class="bi bi-droplet-fill"></i> Request Cleaning Service
         </a>
+        <a href="{{ url_for('event_services.request_service') }}" class="btn btn-outline-primary btn-lg">
+            <i class="bi bi-calendar-event"></i> Request Event Services
+        </a>
         <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-lg">
             <i class="bi bi-shield-lock"></i> Staff Login
         </a>
@@ -33,5 +36,33 @@
     <p class="public-hero-help text-muted mt-3 mb-0">
         Customers: choose a pickup or cleaning service. Staff: tap <strong>Staff Login</strong> to reach the office.
     </p>
+</div>
+
+<div class="row g-3 mt-4" aria-label="Our services">
+    <div class="col-md-4">
+        <section class="card h-100">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-truck-front-fill text-primary"></i> Courier Services</h2>
+                <p class="text-muted mb-0">Reliable pickup and delivery for your business.</p>
+            </div>
+        </section>
+    </div>
+    <div class="col-md-4">
+        <section class="card h-100">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-droplet-fill text-primary"></i> Cleaning Services</h2>
+                <p class="text-muted mb-0">Restroom cleaning with a quote tailored to your site.</p>
+            </div>
+        </section>
+    </div>
+    <div class="col-md-4">
+        <section class="card h-100 border-primary" aria-labelledby="event-services-heading">
+            <div class="card-body">
+                <h2 class="h5" id="event-services-heading"><i class="bi bi-calendar-event text-primary"></i> Event Services</h2>
+                <p class="text-muted">Event delivery and equipment pickup start at $100 per transport leg. Light setup and breakdown assistance is $40/hour.</p>
+                <a href="{{ url_for('event_services.request_service') }}" class="btn btn-sm btn-outline-primary">Request Event Services</a>
+            </div>
+        </section>
+    </div>
 </div>
 {% endblock %}

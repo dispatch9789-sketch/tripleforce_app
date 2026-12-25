@@ -7,6 +7,7 @@ A complete, mobile-friendly logistics management web application for Triple Forc
 - **Secure Multi-Role Login** — Password hashing, session protection, CSRF protection, three role types: admin, dispatcher, driver
 - **Role-Based Access Control** — Admins have full access; dispatchers manage operations; drivers access only their Driver Portal
 - **Dashboard** — Deliveries today, in-progress, completed, pending quotes, unpaid invoices, revenue stats, reminders
+- **Event Services** — Separate public request and staff-review workflow for event delivery, equipment pickup, and light setup/breakdown assistance. Transport starts at $100 per leg (10 miles included, then $2.50/mile), assistance is $40/hour, and bookings have a $100 minimum. Staff approval is required before scheduling; event payments, expenses, and remaining revenue are tracked separately. This service is designed for a solo operator and has no event employee-staffing features.
 - **Customer/Prospect CRM** — Laboratories, hospitals, pharmacies, imaging centers, dialysis centers, law firms, auto parts, and more
 - **Quote Calculator** — Mileage-based pricing, STAT/rush/same-day surcharges, after-hours/weekend/holiday surcharges, wait time, tolls, discounts, tax
 - **Medical Courier Dispatch** — Kanban-style board with 13 delivery stages, list view, delivery details, chain of custody
