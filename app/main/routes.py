@@ -8,7 +8,8 @@ from app.extensions import db
 from app.models import (
     Customer, Quote, Delivery, DeliveryStatusHistory, Invoice, Payment, Reminder,
     CompanySettings, PricingSettings, EmailTemplate, Driver, Expense,
-    DELIVERY_STATUSES, EMAIL_TEMPLATE_TYPES,
+    DELIVERY_STATUSES, EMAIL_TEMPLATE_TYPES, EventServiceRequest,
+    EventServicePayment, EventServiceExpense, RestroomCleaningRequest,
 )
 from app.forms import (
     CompanySettingsForm, PricingSettingsForm, EmailTemplateForm,
@@ -82,6 +83,26 @@ def dashboard():
             Delivery.status_history.any(DeliveryStatusHistory.notes.ilike("%public website%")),
         ),
     ).order_by(Delivery.created_at.desc()).limit(10).all()
+    new_pickup_request_count = Delivery.query.filter(
+        Delivery.status == "New Request",
+        Delivery.created_by.is_(None),
+        db.or_(
+            Delivery.public_submission_token.isnot(None),
+            Delivery.status_history.any(DeliveryStatusHistory.notes.ilike("%public website%")),
+        ),
+    ).count()
+    new_event_requests = EventServiceRequest.query.filter_by(
+        status="new"
+    ).order_by(EventServiceRequest.created_at.desc()).limit(5).all()
+    event_request_count = EventServiceRequest.query.count()
+    event_pending_count = EventServiceRequest.query.filter_by(status="new").count()
+    event_payments = db.session.query(
+        db.func.sum(EventServicePayment.amount)
+    ).scalar() or 0
+    event_expenses = db.session.query(
+        db.func.sum(EventServiceExpense.amount)
+    ).scalar() or 0
+    new_cleaning_count = RestroomCleaningRequest.query.filter_by(status="new").count()
 
     # Reminders
     upcoming_reminders = Reminder.query.filter(
@@ -103,6 +124,13 @@ def dashboard():
         recent_customers=recent_customers,
         recent_deliveries=recent_deliveries,
         new_pickup_requests=new_pickup_requests,
+        new_pickup_request_count=new_pickup_request_count,
+        new_event_requests=new_event_requests,
+        event_request_count=event_request_count,
+        event_pending_count=event_pending_count,
+        event_payments=event_payments,
+        event_expenses=event_expenses,
+        new_cleaning_count=new_cleaning_count,
         upcoming_reminders=upcoming_reminders,
         overdue_reminders=overdue_reminders,
     ))

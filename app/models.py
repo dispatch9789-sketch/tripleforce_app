@@ -134,6 +134,97 @@ class RestroomCleaningRequest(db.Model):
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class EventServiceRequest(db.Model):
+    __tablename__ = "event_service_requests"
+
+    id = db.Column(db.Integer, primary_key=True)
+    business_name = db.Column(db.String(255), nullable=False)
+    contact_name = db.Column(db.String(200), nullable=False)
+    email = db.Column(db.String(255), nullable=False)
+    phone = db.Column(db.String(50), nullable=False)
+    pickup_address = db.Column(db.String(500), nullable=False)
+    venue_address = db.Column(db.String(500), nullable=False)
+    event_datetime = db.Column(db.DateTime, nullable=False)
+    return_visit = db.Column(db.Boolean, nullable=False, default=False)
+    setup_hours = db.Column(db.Numeric(6, 2), nullable=False, default=0)
+    breakdown_hours = db.Column(db.Numeric(6, 2), nullable=False, default=0)
+    event_delivery = db.Column(db.Boolean, nullable=False, default=False)
+    setup_assistance = db.Column(db.Boolean, nullable=False, default=False)
+    breakdown_assistance = db.Column(db.Boolean, nullable=False, default=False)
+    equipment_pickup = db.Column(db.Boolean, nullable=False, default=False)
+    instructions = db.Column(db.Text)
+    mileage = db.Column(db.Numeric(8, 2))
+    mileage_status = db.Column(db.String(20), nullable=False, default="not_required")
+    estimated_price = db.Column(db.Numeric(10, 2), nullable=False)
+    requires_manual_review = db.Column(db.Boolean, nullable=False, default=False)
+    quote_amount = db.Column(db.Numeric(10, 2))
+    quote_approved = db.Column(db.Boolean, nullable=False, default=False)
+    quote_notes = db.Column(db.Text)
+    scheduled_start = db.Column(db.DateTime)
+    scheduled_end = db.Column(db.DateTime)
+    status = db.Column(db.String(30), nullable=False, default="new", index=True)
+    staff_notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    payments = db.relationship(
+        "EventServicePayment", back_populates="event_request",
+        cascade="all, delete-orphan",
+    )
+    expenses = db.relationship(
+        "EventServiceExpense", back_populates="event_request",
+        cascade="all, delete-orphan",
+    )
+
+    @property
+    def total_payments(self):
+        return sum((payment.amount for payment in self.payments), 0)
+
+    @property
+    def total_expenses(self):
+        return sum((expense.amount for expense in self.expenses), 0)
+
+    @property
+    def remaining_revenue(self):
+        return self.total_payments - self.total_expenses
+
+
+class EventServicePayment(db.Model):
+    __tablename__ = "event_service_payments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_request_id = db.Column(
+        db.Integer, db.ForeignKey("event_service_requests.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    amount = db.Column(db.Numeric(10, 2), nullable=False)
+    payment_date = db.Column(db.Date, nullable=False, default=date.today)
+    payment_method = db.Column(db.String(50))
+    reference_number = db.Column(db.String(200))
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    event_request = db.relationship("EventServiceRequest", back_populates="payments")
+
+
+class EventServiceExpense(db.Model):
+    __tablename__ = "event_service_expenses"
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_request_id = db.Column(
+        db.Integer, db.ForeignKey("event_service_requests.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    expense_date = db.Column(db.Date, nullable=False, default=date.today)
+    category = db.Column(db.String(100), nullable=False, default="Other")
+    description = db.Column(db.String(500))
+    amount = db.Column(db.Numeric(10, 2), nullable=False)
+    vendor = db.Column(db.String(200))
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    event_request = db.relationship("EventServiceRequest", back_populates="expenses")
+
+
 # ═══════════════════════════════════════════════════════════════
 #  DRIVERS
 # ═══════════════════════════════════════════════════════════════

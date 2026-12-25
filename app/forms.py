@@ -113,6 +113,87 @@ class RestroomCleaningStaffForm(FlaskForm):
     submit = SubmitField("Save Cleaning Request")
 
 
+class EventServiceRequestForm(FlaskForm):
+    business_name = StringField("Business Name", validators=[DataRequired(), Length(max=255)])
+    contact_name = StringField("Contact Name", validators=[DataRequired(), Length(max=200)])
+    email = StringField("Email", validators=[DataRequired(), Email(), Length(max=255)])
+    phone = StringField("Phone", validators=[DataRequired(), Length(max=50)])
+    pickup_address = StringField("Pickup Address", validators=[DataRequired(), Length(max=500)])
+    venue_address = StringField("Venue Address", validators=[DataRequired(), Length(max=500)])
+    event_datetime = DateTimeField(
+        "Event Date and Time", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    return_visit = BooleanField("Add a return transport visit")
+    setup_hours = DecimalField(
+        "Light Setup Assistance Hours", places=2, default=0,
+        validators=[Optional(), NumberRange(min=0, max=24)],
+    )
+    breakdown_hours = DecimalField(
+        "Light Breakdown Assistance Hours", places=2, default=0,
+        validators=[Optional(), NumberRange(min=0, max=24)],
+    )
+    event_delivery = BooleanField("Event delivery")
+    setup_assistance = BooleanField("Light setup assistance")
+    breakdown_assistance = BooleanField("Light breakdown assistance")
+    equipment_pickup = BooleanField("Equipment pickup")
+    instructions = TextAreaField("Service Selection and Instructions", validators=[Optional(), Length(max=3000)])
+    submit = SubmitField("Request Event Services")
+
+
+class EventServiceStaffForm(FlaskForm):
+    quote_amount = DecimalField(
+        "Final Quote Amount ($)", places=2,
+        validators=[Optional(), NumberRange(min=0.01)],
+    )
+    quote_approved = BooleanField("Approve this quote")
+    quote_notes = TextAreaField("Quote Notes", validators=[Optional(), Length(max=3000)])
+    scheduled_start = DateTimeField(
+        "Scheduled Start", format="%Y-%m-%dT%H:%M", validators=[Optional()]
+    )
+    scheduled_end = DateTimeField(
+        "Scheduled End", format="%Y-%m-%dT%H:%M", validators=[Optional()]
+    )
+    status = SelectField("Request Status", choices=[
+        ("new", "New request"),
+        ("quoted", "Quote prepared"),
+        ("scheduled", "Scheduled — confirmed"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
+    ], validators=[DataRequired()])
+    staff_notes = TextAreaField("Internal Notes", validators=[Optional(), Length(max=3000)])
+    submit = SubmitField("Save Quote and Schedule")
+
+
+class EventServicePaymentForm(FlaskForm):
+    amount = DecimalField(
+        "Payment Amount ($)", places=2, validators=[DataRequired(), NumberRange(min=0.01)]
+    )
+    payment_date = DateField("Payment Date", validators=[DataRequired()])
+    payment_method = SelectField(
+        "Payment Method",
+        choices=[(method, method) for method in ["Check", "Credit Card", "ACH", "Cash", "Zelle", "Other"]],
+        default="Check",
+    )
+    reference_number = StringField("Reference Number", validators=[Optional(), Length(max=200)])
+    notes = TextAreaField("Notes", validators=[Optional(), Length(max=1000)])
+    submit = SubmitField("Record Payment")
+
+
+class EventServiceExpenseForm(FlaskForm):
+    expense_date = DateField("Expense Date", validators=[DataRequired()])
+    category = SelectField(
+        "Category",
+        choices=[(category, category) for category in ["Fuel", "Equipment", "Supplies", "Parking", "Other"]],
+        default="Other",
+    )
+    description = StringField("Description", validators=[Optional(), Length(max=500)])
+    amount = DecimalField(
+        "Expense Amount ($)", places=2, validators=[DataRequired(), NumberRange(min=0.01)]
+    )
+    vendor = StringField("Vendor", validators=[Optional(), Length(max=200)])
+    submit = SubmitField("Record Expense")
+
+
 class DemoResetForm(FlaskForm):
     confirmation = StringField(
         'Type "CLEAR DEMO DATA" to confirm',

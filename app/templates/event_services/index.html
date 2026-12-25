@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Event Services — Triple Force Logistic{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="mb-1">Event Services</h1>
+        <p class="text-muted mb-0">Review requests, approve quotes, and schedule solo-operator bookings.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="{{ url_for('event_services.request_service') }}" target="_blank" rel="noopener">
+        <i class="bi bi-box-arrow-up-right"></i> Public Request Form
+    </a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">New requests</div><div class="stat-value">{{ pending_count }}</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Payments received</div><div class="stat-value">{{ total_payments|currency }}</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Revenue after expenses</div><div class="stat-value text-success">{{ remaining_revenue|currency }}</div><small class="text-muted">Expenses: {{ total_expenses|currency }}</small></div></div>
+</div>
+<div class="card">
+    <div class="card-body">
+        {% if requests %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr><th>Business</th><th>Contact</th><th>Event</th><th>Services</th><th>Estimate / Quote</th><th>Revenue after expenses</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for event in requests %}
+                    <tr>
+                        <td>{{ event.business_name }}</td>
+                        <td>{{ event.contact_name }}<br><small class="text-muted">{{ event.email }}</small></td>
+                        <td>{{ event.event_datetime|datetime }}</td>
+                        <td>
+                            {% if event.event_delivery %}Delivery{% endif %}
+                            {% if event.setup_assistance %}{% if event.event_delivery %}, {% endif %}Setup{% endif %}
+                            {% if event.breakdown_assistance %}{% if event.event_delivery or event.setup_assistance %}, {% endif %}Breakdown{% endif %}
+                            {% if event.equipment_pickup %}{% if event.event_delivery or event.setup_assistance or event.breakdown_assistance %}, {% endif %}Pickup{% endif %}
+                            {% if event.return_visit %}<br><small class="text-muted">Return visit</small>{% endif %}
+                        </td>
+                        <td>{{ event.estimated_price|currency }}{% if event.quote_amount is not none %}<br><small class="text-muted">Quote: {{ event.quote_amount|currency }}</small>{% endif %}</td>
+                        <td>{{ event.remaining_revenue|currency }}</td>
+                        <td><span class="badge {% if event.status == 'scheduled' %}text-bg-success{% elif event.status == 'new' %}text-bg-warning{% elif event.status == 'cancelled' %}text-bg-secondary{% else %}text-bg-info{% endif %}">{{ event.status|replace("_", " ")|title }}</span>
+                            {% if event.requires_manual_review and not event.quote_approved %}<small class="d-block text-danger">Mileage review</small>{% endif %}
+                        </td>
+                        <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('event_services.detail', request_id=event.id) }}">Review</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No event-services requests have been submitted.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

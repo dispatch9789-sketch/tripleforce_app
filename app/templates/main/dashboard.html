@@ -36,6 +36,60 @@
     </div>
 </div>
 
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <section class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-truck-front-fill"></i> Courier Services</span>
+                <a href="{{ url_for('dispatch.board', status='New Request') }}" class="btn btn-sm btn-outline-primary">Review requests</a>
+            </div>
+            <div class="card-body">
+                <div class="stat-label">New pickup requests</div>
+                <div class="stat-value">{{ new_pickup_request_count }}</div>
+            </div>
+        </section>
+    </div>
+    <div class="col-md-4">
+        <section class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-droplet-fill"></i> Cleaning Services</span>
+                <a href="{{ url_for('cleaning_services.dashboard') }}" class="btn btn-sm btn-outline-primary">Review requests</a>
+            </div>
+            <div class="card-body">
+                <div class="stat-label">New requests</div>
+                <div class="stat-value">{{ new_cleaning_count }}</div>
+            </div>
+        </section>
+    </div>
+    <div class="col-md-4">
+        <section class="card h-100 border-primary">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calendar-event"></i> Event Services</span>
+                <a href="{{ url_for('event_services.dashboard') }}" class="btn btn-sm btn-outline-primary">Manage events</a>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-4 mb-3">
+                    <div><div class="stat-label">New requests</div><div class="stat-value">{{ event_pending_count }}</div></div>
+                    <div><div class="stat-label">Total requests</div><div class="stat-value">{{ event_request_count }}</div></div>
+                    <div><div class="stat-label">Revenue after expenses</div><div class="stat-value text-success">{{ (event_payments - event_expenses) | currency }}</div></div>
+                </div>
+                {% if new_event_requests %}
+                <div class="list-group list-group-flush">
+                    {% for event in new_event_requests %}
+                    <a class="list-group-item list-group-item-action px-0" href="{{ url_for('event_services.detail', request_id=event.id) }}">
+                        <strong>{{ event.business_name }}</strong>
+                        <small class="d-block text-muted">{{ event.event_datetime | datetime }} · Estimate {{ event.estimated_price | currency }}</small>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No event-services requests need review.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+
 <!-- ── New Website Pickup Requests ── -->
 <div class="card mb-4 border-warning">
     <div class="card-header d-flex justify-content-between align-items-center bg-warning bg-opacity-10">

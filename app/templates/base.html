@@ -39,6 +39,7 @@
         <a href="{{ url_for('dispatch.board') }}" class="sidebar-link {% if request.blueprint == 'dispatch' %}active{% endif %}"><i class="bi bi-clipboard-check-fill"></i> Dispatch</a>
         {% if current_user.role in ['admin', 'dispatcher'] %}
         <a href="{{ url_for('cleaning_services.dashboard') }}" class="sidebar-link {% if request.blueprint == 'cleaning_services' %}active{% endif %}"><i class="bi bi-droplet-fill"></i> Cleaning Services</a>
+        <a href="{{ url_for('event_services.dashboard') }}" class="sidebar-link {% if request.blueprint == 'event_services' %}active{% endif %}"><i class="bi bi-calendar-event"></i> Event Services</a>
         {% endif %}
         <a href="{{ url_for('driver_ops.overview') }}" class="sidebar-link {% if request.blueprint == 'driver_ops' %}active{% endif %}"><i class="bi bi-person-badge-fill"></i> Driver Operations</a>
         <a href="{{ url_for('invoices.index') }}" class="sidebar-link {% if request.blueprint == 'invoices' %}active{% endif %}"><i class="bi bi-receipt-fill"></i> Invoices</a>

@@ -1,0 +1,110 @@
+{% extends "public_base.html" %}
+{% block title %}Event Services Request — Triple Force Logistic{% endblock %}
+{% block public_header_tag %}Event Services{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h1 class="h2">Event Services</h1>
+    <p class="text-muted mb-0">Tell us what your event needs. A staff member will review your quote and schedule before confirming your booking.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        {% if submitted %}
+        <div class="alert alert-success" role="status">
+            <h2 class="h5">Request received</h2>
+            <p class="mb-0">Your event booking is not yet confirmed. We will contact you after reviewing the quote and schedule.</p>
+        </div>
+        {% else %}
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+            <section class="card mb-3">
+                <div class="card-header">Business and Contact Information</div>
+                <div class="card-body row g-3">
+                    {% for field in [form.business_name, form.contact_name, form.email, form.phone] %}
+                    <div class="col-md-6">
+                        {{ field.label(class="form-label") }}
+                        {{ field(class="form-control") }}
+                        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            <section class="card mb-3">
+                <div class="card-header">Pickup, Venue, and Event Time</div>
+                <div class="card-body row g-3">
+                    <div class="col-12">
+                        {{ form.pickup_address.label(class="form-label") }}
+                        {{ form.pickup_address(class="form-control") }}
+                        {% for error in form.pickup_address.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-12">
+                        {{ form.venue_address.label(class="form-label") }}
+                        {{ form.venue_address(class="form-control") }}
+                        {% for error in form.venue_address.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.event_datetime.label(class="form-label") }}
+                        {{ form.event_datetime(class="form-control", type="datetime-local") }}
+                        {% for error in form.event_datetime.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            {{ form.return_visit(class="form-check-input") }}
+                            {{ form.return_visit.label(class="form-check-label") }}
+                        </div>
+                        {% for error in form.return_visit.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+            </section>
+            <section class="card mb-3">
+                <div class="card-header">Select Services</div>
+                <div class="card-body">
+                    {% for field in [form.event_delivery, form.setup_assistance, form.breakdown_assistance, form.equipment_pickup] %}
+                    <div class="form-check mb-2">
+                        {{ field(class="form-check-input") }}
+                        {{ field.label(class="form-check-label") }}
+                    </div>
+                    {% for error in field.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+                    {% endfor %}
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-6">
+                            {{ form.setup_hours.label(class="form-label") }}
+                            {{ form.setup_hours(class="form-control", type="number", min="0", max="24", step="0.25") }}
+                            {% for error in form.setup_hours.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.breakdown_hours.label(class="form-label") }}
+                            {{ form.breakdown_hours(class="form-control", type="number", min="0", max="24", step="0.25") }}
+                            {% for error in form.breakdown_hours.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        {{ form.instructions.label(class="form-label") }}
+                        {{ form.instructions(class="form-control", rows=4, placeholder="Describe the services you need and any event or access instructions.") }}
+                        {% for error in form.instructions.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    {% if form.event_delivery.errors %}
+                    <div class="text-danger small mt-2">{{ form.event_delivery.errors[0] }}</div>
+                    {% endif %}
+                </div>
+            </section>
+            <button type="submit" class="btn btn-primary btn-lg">{{ form.submit.label.text }}</button>
+        </form>
+        {% endif %}
+    </div>
+    <aside class="col-lg-4">
+        <section class="card border-primary">
+            <div class="card-header"><i class="bi bi-tag"></i> Starting Rates</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-2">
+                    <li class="mb-2"><strong>Event delivery:</strong> from $100 per transport leg</li>
+                    <li class="mb-2"><strong>Equipment pickup:</strong> from $100 per transport leg</li>
+                    <li class="mb-2"><strong>Light setup:</strong> $40/hour</li>
+                    <li><strong>Light breakdown:</strong> $40/hour</li>
+                </ul>
+                <p class="small text-muted mb-0">$100 minimum booking. Each transport leg includes 10 miles, then $2.50 per additional mile. Your final quote and schedule require staff approval.</p>
+            </div>
+        </section>
+    </aside>
+</div>
+{% endblock %}
